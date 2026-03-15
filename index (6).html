@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ALGACEM Intelligence Platform — Ciments du Maroc</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g50:#f0faf5;--g100:#d0f0e2;--g300:#5DCAA5;--g500:#1D9E75;--g700:#0F6E56;--g900:#04342C;
+  --n0:#ffffff;--n50:#f8f8f6;--n100:#eeede8;--n200:#d8d6ce;--n400:#8c8a82;--n600:#4a4a46;--n900:#1a1a18;
+  --a300:#EF9F27;--a500:#BA7517;--r300:#E24B4A;--r500:#A32D2D;--b300:#378ADD;--b500:#185FA5;
+  --radius:10px;--radius-lg:14px;--radius-xl:20px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --font:'Plus Jakarta Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--n50);color:var(--n900);min-height:100vh;padding:20px 24px 48px}
+#app{max-width:100%;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;background:var(--n0);border:1px solid var(--n100);border-radius:var(--radius-xl);padding:12px 20px;margin-bottom:18px;box-shadow:var(--shadow);flex-wrap:wrap;gap:10px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--g500),var(--g700));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-icon svg{width:22px;height:22px}
+.logo-name{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.logo-sub{font-size:11px;color:var(--n400);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.live-badge{display:flex;align-items:center;gap:6px;background:var(--g50);border:1px solid var(--g100);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--g700);font-weight:500}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--g500);animation:lp 2s infinite}
+@keyframes lp{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.3)}}
+#clock{font-family:var(--mono);font-size:11px;color:var(--n400)}
+.tabs{display:flex;gap:4px;background:var(--n0);border:1px solid var(--n100);border-radius:var(--radius-lg);padding:5px;margin-bottom:18px;box-shadow:var(--shadow);overflow-x:auto}
+.tab{flex:1;min-width:90px;padding:9px 8px;text-align:center;font-size:12px;font-weight:600;border-radius:8px;background:transparent;color:var(--n400);cursor:pointer;transition:all .15s;white-space:nowrap;border:none}
+.tab:hover{background:var(--n50);color:var(--n600)}
+.tab.active{background:var(--g500);color:#fff;box-shadow:0 2px 8px rgba(29,158,117,.3)}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:780px){.grid-4{grid-template-columns:1fr 1fr}.grid-2{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr 1fr}}
+.card{background:var(--n0);border:1px solid var(--n100);border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow);margin-bottom:14px}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--n400);margin-bottom:12px}
+.metric{background:var(--n0);border:1px solid var(--n100);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.metric-label{font-size:11px;color:var(--n400);margin-bottom:6px;font-weight:500}
+.metric-val{font-family:var(--mono);font-size:26px;font-weight:500;line-height:1}
+.metric-unit{font-size:11px;color:var(--n400);margin-top:4px}
+.metric-delta{font-size:11px;margin-top:5px;font-weight:500}
+.up{color:var(--g500)}.warn{color:var(--a500)}.muted{color:var(--n400)}
+.s-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--n50)}
+.s-row:last-child{border-bottom:none}
+.s-name{font-size:13px;flex:1.3;font-weight:500}
+.s-val{font-family:var(--mono);font-size:13px;flex:0.9;text-align:right}
+.s-bar-bg{flex:2;background:var(--n100);border-radius:3px;height:5px;overflow:hidden}
+.s-bar{height:100%;border-radius:3px;transition:width .8s ease}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;white-space:nowrap}
+.badge-ok{background:var(--g50);color:var(--g700);border:1px solid var(--g100)}
+.badge-warn{background:#faeeda;color:var(--a500)}
+.badge-alert{background:#fce8e8;color:var(--r500)}
+.rec{border-left:3px solid var(--g500);padding:10px 14px;background:var(--g50);border-radius:0 var(--radius) var(--radius) 0;margin-bottom:10px}
+.rec-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.rec-body{font-size:12px;color:var(--n400);line-height:1.55}
+.rec-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;display:inline-block;margin-top:6px}
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.prog-label{font-size:12px;flex:1.5;color:var(--n400);font-weight:500}
+.prog-bg{flex:3;height:7px;background:var(--n100);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width 1s}
+.prog-val{font-family:var(--mono);font-size:11px;width:40px;text-align:right}
+.alert{padding:9px 12px;border-radius:var(--radius);font-size:12px;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-weight:500}
+.alert-info{background:var(--g50);color:var(--g700);border:1px solid var(--g100)}
+.dtable{width:100%;font-size:12px;border-collapse:collapse}
+.dtable th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--n400);padding:5px 8px;border-bottom:1px solid var(--n100);text-align:left;font-weight:600}
+.dtable td{padding:8px;border-bottom:1px solid var(--n50)}
+.dtable tr:last-child td{border-bottom:none}
+.scen-out{background:var(--g50);border:1px solid var(--g100);border-radius:var(--radius);padding:16px;margin-top:12px}
+.scen-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scen-label{font-size:11px;color:var(--n400);margin-bottom:3px;font-weight:500}
+.scen-val{font-family:var(--mono);font-size:16px;font-weight:500}
+.scen-hl{color:var(--g500)}
+.co2-big{font-family:var(--mono);font-size:30px;font-weight:500;color:var(--g500)}
+.footer{text-align:center;font-size:11px;color:var(--n400);margin-top:24px;padding-top:16px;border-top:1px solid var(--n100)}
+#tab-content>div{display:none}
+#tab-content>div.visible{display:block}
+#pond-3d-wrap{width:100%;height:520px;border-radius:var(--radius-lg);overflow:hidden;position:relative;background:#0e1f12;border:1px solid var(--n100)}
+#pond-3d-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#5DCAA5;font-size:13px;font-family:var(--mono);gap:10px}
+.loading-bar{width:180px;height:3px;background:rgba(93,202,165,.2);border-radius:2px;overflow:hidden}
+.loading-fill{height:100%;background:var(--g500);animation:lb 1.4s ease-in-out infinite}
+@keyframes lb{0%{width:0}70%{width:100%}100%{width:100%}}
+.pond-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.ctrl-row{display:flex;align-items:center;gap:6px}
+.ctrl-row label{font-size:11px;color:var(--n400);font-weight:500;white-space:nowrap}
+.ctrl-row input[type=range]{accent-color:var(--g500);cursor:pointer}
+.ctrl-val{font-family:var(--mono);font-size:11px;min-width:32px}
+.btn{padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer;transition:all .15s;border:none}
+.btn-green{background:var(--g500);color:#fff;box-shadow:0 2px 6px rgba(29,158,117,.25)}
+.stats-strip{display:flex;gap:0;margin-top:10px;border:1px solid var(--n100);border-radius:var(--radius);overflow:hidden}
+.stat-cell{flex:1;padding:9px 12px;background:var(--n0);border-right:1px solid var(--n100)}
+.stat-cell:last-child{border-right:none}
+.stat-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--n400);font-weight:600}
+.stat-val{font-family:var(--mono);font-size:14px;font-weight:500;margin-top:3px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 22 22" fill="none">
+        <path d="M11 3C11 3 6 7 6 12C6 14.76 8.24 17 11 17C13.76 17 16 14.76 16 12C16 7 11 3 11 3Z" fill="white" opacity=".9"/>
+        <path d="M11 17V20M8 20H14" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="11" cy="12" r="2" fill="rgba(255,255,255,.5)"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">ALGACEM Intelligence Platform</div>
+      <div class="logo-sub">Ciments du Maroc · Safi Plant · Tubular Photobioreactor System</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-badge"><div class="live-dot"></div>Live simulation</div>
+    <div id="clock"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('overview')">Overview</div>
+  <div class="tab" onclick="switchTab('process')">Process Intelligence</div>
+  <div class="tab" onclick="switchTab('co2flux')">CO₂ Flux Monitor</div>
+  <div class="tab" onclick="switchTab('simulator')">Scale Simulator</div>
+  <div class="tab" onclick="switchTab('pond')">🌿 3D Simulation</div>
+</div>
+
+<div id="tab-content">
+
+<div id="tab-overview" class="visible">
+  <div class="grid-4">
+    <div class="metric"><div class="metric-label">CO₂ captured today</div><div class="metric-val" id="co2-today">0.141</div><div class="metric-unit">tonnes CO₂</div><div class="metric-delta up">↑ 3.2% vs yesterday</div></div>
+    <div class="metric"><div class="metric-label">Algae biomass yield</div><div class="metric-val" id="biomass-rate">68.4</div><div class="metric-unit">kg / day</div><div class="metric-delta up">↑ in optimal range</div></div>
+    <div class="metric"><div class="metric-label">CO₂ conversion ratio</div><div class="metric-val">2.03</div><div class="metric-unit">kg CO₂ / kg algae</div><div class="metric-delta up">↑ target: 2.00</div></div>
+    <div class="metric"><div class="metric-label">Active reactor tubes</div><div class="metric-val">48</div><div class="metric-unit">of 48 tubes online</div><div class="metric-delta warn">Phase 1 · 0.5 ha</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Live sensor snapshot</div>
+      <div class="s-row"><div class="s-name">pH level</div><div class="s-val" id="s-ph">8.12</div><div class="s-bar-bg"><div class="s-bar" id="bar-ph" style="width:62%;background:var(--g500)"></div></div><div class="badge badge-ok" id="st-ph">Optimal</div></div>
+      <div class="s-row"><div class="s-name">Temperature</div><div class="s-val" id="s-temp">26.3°C</div><div class="s-bar-bg"><div class="s-bar" id="bar-temp" style="width:55%;background:var(--g500)"></div></div><div class="badge badge-ok" id="st-temp">Optimal</div></div>
+      <div class="s-row"><div class="s-name">CO₂ injection rate</div><div class="s-val" id="s-co2">14.2 L/min</div><div class="s-bar-bg"><div class="s-bar" id="bar-co2" style="width:71%;background:var(--b300)"></div></div><div class="badge badge-ok" id="st-co2">Active</div></div>
+      <div class="s-row"><div class="s-name">Optical density (OD)</div><div class="s-val" id="s-od">0.74</div><div class="s-bar-bg"><div class="s-bar" id="bar-od" style="width:74%;background:var(--g500)"></div></div><div class="badge badge-ok" id="st-od">Growing</div></div>
+      <div class="s-row"><div class="s-name">Light intensity</div><div class="s-val" id="s-light">312 µmol/m²/s</div><div class="s-bar-bg"><div class="s-bar" id="bar-light" style="width:78%;background:var(--a300)"></div></div><div class="badge badge-ok" id="st-light">Good</div></div>
+      <div class="s-row"><div class="s-name">Dissolved O₂</div><div class="s-val" id="s-do">7.8 mg/L</div><div class="s-bar-bg"><div class="s-bar" id="bar-do" style="width:65%;background:var(--g500)"></div></div><div class="badge badge-ok" id="st-do">Normal</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">AI recommendations</div>
+      <div class="rec"><div class="rec-title">Optimal harvest window approaching</div><div class="rec-body">OD trending toward 0.85 threshold. Estimated harvest readiness in 14–18 hours. Pre-schedule degassing column flush at 06:00.</div><div class="rec-tag" style="background:var(--g50);color:var(--g700);border:1px solid var(--g100)">Scheduled</div></div>
+      <div class="rec" style="border-color:var(--a500);background:#fdf6ec"><div class="rec-title">pH drift detected — minor</div><div class="rec-body">pH risen to 8.12 over 3 hours. May exceed 8.5 by 22:00. Reduce CO₂ injection by 8% to rebalance.</div><div class="rec-tag" style="background:#faeeda;color:var(--a500)">Monitor</div></div>
+      <div class="rec" style="border-color:var(--b500);background:#eef5fc"><div class="rec-title">CO₂ surplus window tonight</div><div class="rec-body">Kiln at 94% capacity. Predicted 2.3 t surplus 21:00–01:00. Increase injection 12% if tube capacity allows.</div><div class="rec-tag" style="background:#e6f1fb;color:var(--b500)">Opportunity</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">7-day performance — biomass yield vs CO₂ injected</div>
+    <div style="position:relative;height:190px"><canvas id="chart-overview"></canvas></div>
+  </div>
+</div>
+
+<div id="tab-process">
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Growth model — optical density 24h</div><div style="position:relative;height:200px"><canvas id="chart-growth"></canvas></div></div>
+    <div class="card"><div class="card-title">pH vs biomass productivity</div><div style="position:relative;height:200px"><canvas id="chart-ph-corr"></canvas></div></div>
+  </div>
+  <div class="card"><div class="card-title">Multi-sensor live feed — 24h rolling</div><div style="position:relative;height:200px"><canvas id="chart-sensors"></canvas></div></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Harvest optimization tracker</div>
+      <div style="margin-bottom:14px">
+        <div class="prog-row"><div class="prog-label">Biomass density</div><div class="prog-bg"><div class="prog-fill" style="width:74%;background:var(--g500)"></div></div><div class="prog-val">74%</div></div>
+        <div class="prog-row"><div class="prog-label">Protein content est.</div><div class="prog-bg"><div class="prog-fill" style="width:58%;background:var(--g500)"></div></div><div class="prog-val">58%</div></div>
+        <div class="prog-row"><div class="prog-label">Harvest readiness</div><div class="prog-bg"><div class="prog-fill" style="width:67%;background:var(--a300)"></div></div><div class="prog-val">67%</div></div>
+        <div class="prog-row"><div class="prog-label">Tube capacity used</div><div class="prog-bg"><div class="prog-fill" style="width:43%;background:var(--b300)"></div></div><div class="prog-val">43%</div></div>
+      </div>
+      <div class="alert alert-info">Predicted optimal harvest: tomorrow 06:00–08:00</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Process anomaly log</div>
+      <table class="dtable"><thead><tr><th>Time</th><th>Parameter</th><th>Event</th><th>Action</th></tr></thead><tbody>
+        <tr><td>08:14</td><td>pH</td><td>Rising trend +0.3</td><td>Monitoring</td></tr>
+        <tr><td>Yesterday 22:41</td><td>Temp</td><td>Drop to 19.8°C</td><td>Auto-adjusted</td></tr>
+        <tr><td>Yesterday 14:03</td><td>OD</td><td>Spike to 0.91</td><td>Harvest triggered</td></tr>
+        <tr><td>2 days ago</td><td>CO₂ flow</td><td>Pressure drop</td><td>Logged</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+
+<div id="tab-co2flux">
+  <div class="grid-3">
+    <div class="metric"><div class="metric-label">Kiln CO₂ output rate</div><div class="metric-val" id="kiln-rate">68.5</div><div class="metric-unit">t CO₂ / hour</div><div class="metric-delta muted">~600,000 t/year</div></div>
+    <div class="metric"><div class="metric-label">Diverted to reactors</div><div class="metric-val" id="diverted">0.81</div><div class="metric-unit">% of kiln output</div><div class="metric-delta up">↑ algae consuming</div></div>
+    <div class="metric"><div class="metric-label">CO₂ offset YTD</div><div class="co2-big" id="ytd-co2">38.4</div><div class="metric-unit">tonnes CO₂ captured this year</div></div>
+  </div>
+  <div class="card"><div class="card-title">24-hour CO₂ balance — kiln output vs reactor capture</div><div style="position:relative;height:220px"><canvas id="chart-co2balance"></canvas></div></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">CO₂ fate breakdown — today</div><div style="position:relative;height:190px"><canvas id="chart-co2pie"></canvas></div></div>
+    <div class="card">
+      <div class="card-title">Monthly capture vs target</div>
+      <div style="position:relative;height:150px"><canvas id="chart-monthly"></canvas></div>
+      <div style="border-top:1px solid var(--n100);margin-top:10px;padding-top:10px">
+        <div class="prog-row"><div class="prog-label">vs 4 ha scale target</div><div class="prog-bg"><div class="prog-fill" style="width:12%;background:var(--a300)"></div></div><div class="prog-val">12.5%</div></div>
+        <div style="font-size:11px;color:var(--n400);margin-top:4px">At full 4 ha: ~400 t CO₂/yr · 0.067% of kiln emissions</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-simulator">
+  <div class="card">
+    <div class="card-title">ALGACEM expansion planner — scenario simulator</div>
+    <div style="font-size:12px;color:var(--n400);margin-bottom:18px;line-height:1.6">Adjust parameters to model expansion scenarios. Based on real ALGACEM conversion ratios (2 kg CO₂ / 1 kg algae · 50 t algae / ha / year baseline).</div>
+    <div class="grid-2">
+      <div>
+        <div style="margin-bottom:14px"><label style="display:flex;justify-content:space-between;font-size:12px;color:var(--n400);font-weight:500;margin-bottom:5px"><span>Pond area (ha)</span><span id="lbl-area" style="font-family:var(--mono)">4.0 ha</span></label><input type="range" id="sl-area" min="0.5" max="50" step="0.5" value="4" oninput="updateSimulator()" style="width:100%;accent-color:var(--g500)"></div>
+        <div style="margin-bottom:14px"><label style="display:flex;justify-content:space-between;font-size:12px;color:var(--n400);font-weight:500;margin-bottom:5px"><span>Yield efficiency (%)</span><span id="lbl-eff" style="font-family:var(--mono)">100%</span></label><input type="range" id="sl-eff" min="50" max="150" step="5" value="100" oninput="updateSimulator()" style="width:100%;accent-color:var(--g500)"></div>
+        <div style="margin-bottom:14px"><label style="display:flex;justify-content:space-between;font-size:12px;color:var(--n400);font-weight:500;margin-bottom:5px"><span>Fish meal share (%)</span><span id="lbl-fish" style="font-family:var(--mono)">100%</span></label><input type="range" id="sl-fish" min="0" max="100" step="10" value="100" oninput="updateSimulator()" style="width:100%;accent-color:var(--g500)"></div>
+      </div>
+      <div>
+        <div style="margin-bottom:14px"><label style="display:flex;justify-content:space-between;font-size:12px;color:var(--n400);font-weight:500;margin-bottom:5px"><span>Fish meal price (USD/t)</span><span id="lbl-fmp" style="font-family:var(--mono)">$1,500</span></label><input type="range" id="sl-fmp" min="1000" max="3000" step="100" value="1500" oninput="updateSimulator()" style="width:100%;accent-color:var(--g500)"></div>
+        <div style="margin-bottom:14px"><label style="display:flex;justify-content:space-between;font-size:12px;color:var(--n400);font-weight:500;margin-bottom:5px"><span>Biofertilizer price (USD/t)</span><span id="lbl-bfp" style="font-family:var(--mono)">$4,000</span></label><input type="range" id="sl-bfp" min="2000" max="10000" step="500" value="4000" oninput="updateSimulator()" style="width:100%;accent-color:var(--g500)"></div>
+        <div style="margin-bottom:14px"><label style="display:flex;justify-content:space-between;font-size:12px;color:var(--n400);font-weight:500;margin-bottom:5px"><span>Carbon credit (USD/tCO₂)</span><span id="lbl-ccp" style="font-family:var(--mono)">$25</span></label><input type="range" id="sl-ccp" min="5" max="100" step="5" value="25" oninput="updateSimulator()" style="width:100%;accent-color:var(--g500)"></div>
+      </div>
+    </div>
+    <div class="scen-out">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--n400);margin-bottom:12px">Projected annual output</div>
+      <div class="scen-grid">
+        <div><div class="scen-label">Algae biomass</div><div class="scen-val" id="sc-algae">200 t</div></div>
+        <div><div class="scen-label">CO₂ captured</div><div class="scen-val" id="sc-co2">400 t</div></div>
+        <div><div class="scen-label">% of kiln emissions</div><div class="scen-val" id="sc-pct">0.0667%</div></div>
+        <div><div class="scen-label">Est. annual revenue</div><div class="scen-val" id="sc-rev">$300,000</div></div>
+        <div><div class="scen-label">Carbon credit income</div><div class="scen-val" id="sc-cc">$10,000</div></div>
+        <div><div class="scen-label">Total value created</div><div class="scen-val scen-hl" id="sc-total">$310,000</div></div>
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--g100)">
+        <div style="font-size:11px;color:var(--n400);margin-bottom:5px;font-weight:500">Area needed to offset 1% of kiln emissions</div>
+        <div class="scen-val" id="sc-1pct">30 ha</div>
+        <div style="font-size:11px;color:var(--n400);margin-top:3px" id="sc-1pct-note">~3,000 t CO₂ needed</div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">Revenue comparison — fish meal vs mixed biofertilizer strategy</div><div style="position:relative;height:240px"><canvas id="chart-scenario"></canvas></div></div>
+</div>
+
+<div id="tab-pond">
+  <div class="card">
+    <div class="card-title">3D tubular photobioreactor simulation — ALGACEM Safi · real-time Three.js</div>
+    <div class="pond-controls">
+      <div class="ctrl-row"><label>Time of day</label><input type="range" id="sl-time" min="0" max="24" step="0.1" value="10" style="width:90px" oninput="pondCtrl()"><span class="ctrl-val" id="lbl-time">10:00</span></div>
+      <div class="ctrl-row"><label>CO₂ flow</label><input type="range" id="sl-co2f" min="0" max="100" step="1" value="70" style="width:80px" oninput="pondCtrl()"><span class="ctrl-val" id="lbl-co2f">70%</span></div>
+      <div class="ctrl-row"><label>Flow speed</label><input type="range" id="sl-spd" min="0" max="100" step="1" value="60" style="width:80px" oninput="pondCtrl()"><span class="ctrl-val" id="lbl-spd">60%</span></div>
+      <button class="btn btn-green" id="btn-pondplay" onclick="togglePond()">⏸ Pause</button>
+      <span style="font-size:11px;color:var(--n400)">🖱 Drag to orbit · scroll to zoom</span>
+    </div>
+    <div id="pond-3d-wrap">
+      <div id="pond-3d-loading"><div>Initializing 3D scene…</div><div class="loading-bar"><div class="loading-fill"></div></div></div>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-cell"><div class="stat-lbl">Reactor tubes</div><div class="stat-val" style="color:var(--g500)">48 active</div></div>
+      <div class="stat-cell"><div class="stat-lbl">Avg OD</div><div class="stat-val" id="pst-od">0.74</div></div>
+      <div class="stat-cell"><div class="stat-lbl">CO₂ absorbed</div><div class="stat-val" style="color:var(--g500)" id="pst-co2">6.2 kg/hr</div></div>
+      <div class="stat-cell"><div class="stat-lbl">Sunlight</div><div class="stat-val" id="pst-sun">312 µmol</div></div>
+      <div class="stat-cell"><div class="stat-lbl">Est. daily yield</div><div class="stat-val" style="color:var(--g500)" id="pst-yield">67 kg</div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="footer">ALGACEM Intelligence Platform · Capstone project · Ciments du Maroc · Safi, Morocco<br/>Simulation based on published ALGACEM R&D parameters — not connected to live plant sensors</div>
+</div>
+
+<script>
+function rand(b,n){return +(b+(Math.random()-.5)*n).toFixed(3)}
+function randInt(b,n){return Math.round(b+(Math.random()-.5)*n)}
+const tc='#8c8a82',gc='rgba(0,0,0,0.05)';
+const g5='#1D9E75',gl='#5DCAA5',a5='#EF9F27',b5='#378ADD',r5='#E24B4A';
+Chart.defaults.font.family="'Plus Jakarta Sans',sans-serif";
+Chart.defaults.font.size=11;Chart.defaults.color=tc;
+function bOpts(e={}){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{bodyFont:{family:"'DM Mono',monospace"}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10}}}}, ...e}}
+const h24=Array.from({length:24},(_,i)=>i+':00');
+const d7=['Mon','Tue','Wed','Thu','Fri','Sat','Today'];
+const m6=['Oct','Nov','Dec','Jan','Feb','Mar'];
+new Chart(document.getElementById('chart-overview'),{type:'bar',data:{labels:d7,datasets:[{label:'Biomass yield (kg)',data:d7.map(()=>rand(68,12)),backgroundColor:g5+'bb',borderRadius:4},{label:'CO₂ injected (kg)',data:d7.map(()=>rand(138,20)),backgroundColor:b5+'66',borderRadius:4}]},options:{...bOpts(),plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10,boxHeight:10}}}}});
+const od=[0.42];for(let i=1;i<24;i++)od.push(+(od[i-1]+rand(0.014,0.006)).toFixed(3));
+new Chart(document.getElementById('chart-growth'),{type:'line',data:{labels:h24,datasets:[{data:od,borderColor:g5,backgroundColor:g5+'22',fill:true,tension:0.4,pointRadius:0,borderWidth:2},{data:Array(24).fill(0.85),borderColor:r5+'aa',borderDash:[5,4],borderWidth:1.2,pointRadius:0,fill:false}]},options:bOpts()});
+const phSc=Array.from({length:30},()=>({x:+(7+Math.random()*2).toFixed(2),y:+(40+Math.random()*35).toFixed(1)}));
+new Chart(document.getElementById('chart-ph-corr'),{type:'scatter',data:{datasets:[{data:phSc,backgroundColor:gl+'cc',pointRadius:4}]},options:{...bOpts(),scales:{x:{title:{display:true,text:'pH',color:tc,font:{size:10}},min:7,max:9,grid:{color:gc}},y:{title:{display:true,text:'Productivity (mg/L/day)',color:tc,font:{size:10}},grid:{color:gc}}}}});
+new Chart(document.getElementById('chart-sensors'),{type:'line',data:{labels:h24,datasets:[{label:'pH',data:h24.map(()=>rand(8.1,0.4)),borderColor:g5,tension:0.4,pointRadius:0,borderWidth:1.5,yAxisID:'y'},{label:'Temp (°C)',data:h24.map(()=>rand(26,3)),borderColor:a5,tension:0.4,pointRadius:0,borderWidth:1.5,yAxisID:'y2'},{label:'OD×100',data:h24.map(()=>rand(0.72,0.15)).map(v=>+(v*100).toFixed(1)),borderColor:b5,tension:0.4,pointRadius:0,borderWidth:1.5,yAxisID:'y'}]},options:{...bOpts(),plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10,boxHeight:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10}},position:'left'},y2:{grid:{drawOnChartArea:false},ticks:{color:tc,font:{size:10}},position:'right'}}}});
+new Chart(document.getElementById('chart-co2balance'),{type:'bar',data:{labels:h24,datasets:[{label:'Kiln output (kg/hr)',data:h24.map(()=>rand(68500,4000)),backgroundColor:r5+'44',borderRadius:2,yAxisID:'y'},{label:'Reactor capture (kg/hr)',data:h24.map(()=>rand(6.0,1.5)),backgroundColor:g5+'cc',borderRadius:2,yAxisID:'y2'}]},options:{...bOpts(),plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10,boxHeight:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y2:{grid:{drawOnChartArea:false},ticks:{color:tc,font:{size:10}},position:'right'}}}});
+new Chart(document.getElementById('chart-co2pie'),{type:'doughnut',data:{labels:['Emitted','Captured','Leakage'],datasets:[{data:[99.12,0.81,0.07],backgroundColor:[r5+'aa',g5,a5+'aa'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{color:tc,font:{size:10},boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>c.label+': '+c.raw+'%'}}}}});
+new Chart(document.getElementById('chart-monthly'),{type:'line',data:{labels:m6,datasets:[{label:'Actual (t)',data:[2.8,3.1,2.5,3.4,3.7,3.9],borderColor:g5,backgroundColor:g5+'22',fill:true,tension:0.4,pointRadius:3,borderWidth:2},{label:'Target (t)',data:[3.5,3.5,3.5,3.5,3.5,3.5],borderColor:a5,borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false}]},options:{...bOpts(),plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10,boxHeight:10}}}}});
+
+let scenChart=null;
+function drawScenChart(fmp,bfp,ccp){
+  if(scenChart)scenChart.destroy();
+  const areas=[0.5,1,2,4,10,20,50];
+  scenChart=new Chart(document.getElementById('chart-scenario'),{type:'bar',data:{labels:areas.map(a=>a+' ha'),datasets:[{label:'Fish meal only ($)',data:areas.map(a=>Math.round(a*50*fmp/1000)*1000),backgroundColor:b5+'88',borderRadius:3},{label:'Mixed strategy ($)',data:areas.map(a=>Math.round(a*50*(fmp*.4+bfp*.6)/1000)*1000),backgroundColor:g5+'aa',borderRadius:3},{label:'Carbon credits ($)',data:areas.map(a=>Math.round(a*50*2*ccp/1000)*1000),backgroundColor:a5+'88',borderRadius:3}]},options:{...bOpts(),plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:10,boxHeight:10}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10},callback:v=>'$'+Math.round(v/1000)+'k'}}}}});
+}
+function updateSimulator(){
+  const area=+document.getElementById('sl-area').value,eff=+document.getElementById('sl-eff').value/100;
+  const fp=+document.getElementById('sl-fish').value/100,fmp=+document.getElementById('sl-fmp').value;
+  const bfp=+document.getElementById('sl-bfp').value,ccp=+document.getElementById('sl-ccp').value;
+  document.getElementById('lbl-area').textContent=area.toFixed(1)+' ha';
+  document.getElementById('lbl-eff').textContent=Math.round(eff*100)+'%';
+  document.getElementById('lbl-fish').textContent=Math.round(fp*100)+'%';
+  document.getElementById('lbl-fmp').textContent='$'+fmp.toLocaleString();
+  document.getElementById('lbl-bfp').textContent='$'+bfp.toLocaleString();
+  document.getElementById('lbl-ccp').textContent='$'+ccp;
+  const algae=Math.round(area*50*eff),co2c=algae*2;
+  const rev=Math.round(algae*fp*fmp+algae*(1-fp)*bfp),ccR=Math.round(co2c*ccp);
+  document.getElementById('sc-algae').textContent=algae.toLocaleString()+' t';
+  document.getElementById('sc-co2').textContent=co2c.toLocaleString()+' t';
+  document.getElementById('sc-pct').textContent=((co2c/600000)*100).toFixed(4)+'%';
+  document.getElementById('sc-rev').textContent='$'+rev.toLocaleString();
+  document.getElementById('sc-cc').textContent='$'+ccR.toLocaleString();
+  document.getElementById('sc-total').textContent='$'+(rev+ccR).toLocaleString();
+  document.getElementById('sc-1pct').textContent=Math.round(3000/(50*eff))+' ha';
+  document.getElementById('sc-1pct-note').textContent='~3,000 t CO₂ needed · '+Math.round(1500/eff)+' t algae/year required';
+  drawScenChart(fmp,bfp,ccp);
+}
+updateSimulator();
+
+function updateSensors(){
+  const ph=rand(8.1,.4),temp=rand(26.2,3),co2R=rand(14.2,2),od2=rand(.74,.12),light=randInt(312,80),doV=rand(7.8,1.2);
+  document.getElementById('s-ph').textContent=ph.toFixed(2);
+  document.getElementById('s-temp').textContent=temp.toFixed(1)+'°C';
+  document.getElementById('s-co2').textContent=co2R.toFixed(1)+' L/min';
+  document.getElementById('s-od').textContent=od2.toFixed(2);
+  document.getElementById('s-light').textContent=light+' µmol/m²/s';
+  document.getElementById('s-do').textContent=doV.toFixed(1)+' mg/L';
+  document.getElementById('bar-ph').style.width=Math.min(100,((ph-7)/(9.5-7))*100).toFixed(0)+'%';
+  document.getElementById('bar-temp').style.width=Math.min(100,((temp-15)/25)*100).toFixed(0)+'%';
+  document.getElementById('bar-co2').style.width=Math.min(100,(co2R/20)*100).toFixed(0)+'%';
+  document.getElementById('bar-od').style.width=Math.min(100,od2*100).toFixed(0)+'%';
+  document.getElementById('bar-light').style.width=Math.min(100,(light/600)*100).toFixed(0)+'%';
+  document.getElementById('bar-do').style.width=Math.min(100,(doV/12)*100).toFixed(0)+'%';
+  const phOk=ph>=7.5&&ph<=8.5,tOk=temp>=20&&temp<=30;
+  document.getElementById('st-ph').className='badge '+(phOk?'badge-ok':ph>8.5?'badge-warn':'badge-alert');
+  document.getElementById('st-ph').textContent=phOk?'Optimal':ph>8.5?'High':'Low';
+  document.getElementById('st-temp').className='badge '+(tOk?'badge-ok':'badge-warn');
+  document.getElementById('st-temp').textContent=tOk?'Optimal':temp>30?'High':'Low';
+  document.getElementById('co2-today').textContent=rand(.141,.02).toFixed(3);
+  document.getElementById('kiln-rate').textContent=rand(68.5,4).toFixed(1);
+  document.getElementById('diverted').textContent=rand(.81,.05).toFixed(2);
+}
+setInterval(updateSensors,3000);
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' — Safi, MA';}
+updateClock();setInterval(updateClock,1000);
+
+// ── 3D ENGINE ─────────────────────────────────────────────
+let pPlaying=true,pTOD=10,pCO2=0.7,pSpd=0.6,threeInit=false;
+let S,Cam,Ren,sunL,bubSys=[],smokeP=[];
+
+function pondCtrl(){
+  pTOD=+document.getElementById('sl-time').value;
+  const h=Math.floor(pTOD),m=Math.round((pTOD-h)*60);
+  document.getElementById('lbl-time').textContent=h+':'+(m<10?'0':'')+m;
+  pCO2=document.getElementById('sl-co2f').value/100;
+  document.getElementById('lbl-co2f').textContent=document.getElementById('sl-co2f').value+'%';
+  pSpd=document.getElementById('sl-spd').value/100;
+  document.getElementById('lbl-spd').textContent=document.getElementById('sl-spd').value+'%';
+  if(threeInit)updateSun();
+}
+function togglePond(){
+  pPlaying=!pPlaying;
+  document.getElementById('btn-pondplay').textContent=pPlaying?'⏸ Pause':'▶ Play';
+}
+function sunInt(){return(pTOD<5||pTOD>21)?0:Math.sin(((pTOD-5)/16)*Math.PI)}
+
+function initThree(){
+  if(threeInit)return;
+  const T=window.THREE;
+  const wrap=document.getElementById('pond-3d-wrap');
+  const W=wrap.clientWidth,H=520;
+  Ren=new T.WebGLRenderer({antialias:true});
+  Ren.setPixelRatio(Math.min(devicePixelRatio,2));
+  Ren.setSize(W,H);
+  Ren.shadowMap.enabled=true;
+  Ren.shadowMap.type=T.PCFSoftShadowMap;
+  wrap.appendChild(Ren.domElement);
+  document.getElementById('pond-3d-loading').style.display='none';
+
+  S=new T.Scene();
+  S.fog=new T.FogExp2(0x8ec8a0,.016);
+
+  Cam=new T.PerspectiveCamera(52,W/H,.1,400);
+  Cam.position.set(0,24,34);
+  Cam.lookAt(0,2,0);
+
+  let drag=false,lx=0,ly=0,theta=0.05,phi=0.72,R=42;
+  const el=Ren.domElement;
+  el.addEventListener('mousedown',e=>{drag=true;lx=e.clientX;ly=e.clientY});
+  window.addEventListener('mouseup',()=>drag=false);
+  window.addEventListener('mousemove',e=>{if(!drag)return;theta-=(e.clientX-lx)*.012;phi=Math.max(.1,Math.min(1.4,phi-(e.clientY-ly)*.009));lx=e.clientX;ly=e.clientY;Cam.position.set(R*Math.sin(theta)*Math.sin(phi),R*Math.cos(phi),R*Math.cos(theta)*Math.sin(phi));Cam.lookAt(0,2,0)});
+  el.addEventListener('wheel',e=>{R=Math.max(10,Math.min(100,R+e.deltaY*.06));Cam.position.setLength(R);Cam.lookAt(0,2,0)});
+  el.addEventListener('touchstart',e=>{drag=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',()=>drag=false);
+  el.addEventListener('touchmove',e=>{if(!drag)return;theta-=(e.touches[0].clientX-lx)*.012;phi=Math.max(.1,Math.min(1.4,phi-(e.touches[0].clientY-ly)*.009));lx=e.touches[0].clientX;ly=e.touches[0].clientY;Cam.position.set(R*Math.sin(theta)*Math.sin(phi),R*Math.cos(phi),R*Math.cos(theta)*Math.sin(phi));Cam.lookAt(0,2,0)},{passive:true});
+
+  S.add(new T.AmbientLight(0xd8f0e8,.8));
+  sunL=new T.DirectionalLight(0xfff8e0,1.6);
+  sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
+  sunL.shadow.camera.left=-70;sunL.shadow.camera.right=70;sunL.shadow.camera.top=70;sunL.shadow.camera.bottom=-70;
+  S.add(sunL);
+  S.add(new T.HemisphereLight(0x90deb0,0x5a7a35,.5));
+
+  // Ground (sandy, like the real Safi site)
+  const ground=new T.Mesh(new T.PlaneGeometry(180,180),new T.MeshLambertMaterial({color:0xc4b078}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+
+  // Concrete pad
+  const pad=new T.Mesh(new T.BoxGeometry(58,0.14,40),new T.MeshLambertMaterial({color:0xe4e0d0}));
+  pad.position.set(-2,.07,0);pad.receiveShadow=true;S.add(pad);
+
+  // TUBULAR PHOTOBIOREACTOR — 6 beds × 8 tubes
+  // Based exactly on the photo: horizontal transparent tubes, packed in parallel rows
+  for(let bed=0;bed<6;bed++) buildBed(T,bed);
+
+  // DEGASSING / HARVEST COLUMNS (tall dark green cylinders, right side of photo)
+  buildColumns(T);
+
+  // SHADE NET STRUCTURE (wooden poles + mesh — exactly as in photo)
+  buildShadeNet(T);
+
+  // CEMENT PLANT (background)
+  buildPlant(T);
+
+  // CO2 PIPELINE
+  buildPipe(T);
+
+  // SMOKE
+  for(let i=0;i<50;i++) smokeP.push({x:38+(Math.random()-.5)*1.5,y:24+Math.random()*4,z:Math.random()*2-1,vy:.03+Math.random()*.04,vx:(Math.random()-.5)*.012,vz:(Math.random()-.5)*.012,life:Math.random()});
+
+  // PALM TREES (background, visible in photo)
+  for(let i=0;i<8;i++) buildPalm(T,-24+i*7,-22+Math.sin(i)*3);
+
+  // DIRT MOUND (the earthen berm visible at the back of the photo)
+  const berm=new T.Mesh(new T.BoxGeometry(70,.8,6),new T.MeshLambertMaterial({color:0xa08040}));
+  berm.position.set(0,.4,-22);S.add(berm);
+
+  updateSun();
+  threeInit=true;
+  threeLoop();
+  window.addEventListener('resize',()=>{const nW=wrap.clientWidth;Cam.aspect=nW/H;Cam.updateProjectionMatrix();Ren.setSize(nW,H)});
+}
+
+function buildBed(T,bi){
+  const TUBES=8,TL=22,TR=0.20,GAP=0.55;
+  const bz=(bi-2.5)*6.8-1,bx=-10;
+  const grp=new T.Group();grp.position.set(bx,0,bz);
+
+  // Support rails
+  const railMat=new T.MeshLambertMaterial({color:0x888888});
+  [-TL*.36,0,TL*.36].forEach(rx=>{
+    const rail=new T.Mesh(new T.CylinderGeometry(.055,.055,TUBES*GAP+.5,8),railMat);
+    rail.rotation.x=Math.PI/2;rail.position.set(rx,.08,0);grp.add(rail);
+  });
+
+  for(let t=0;t<TUBES;t++){
+    const tz=(t-(TUBES-1)/2)*GAP;
+    const od=.65+Math.random()*.2;
+    // Outer clear shell
+    const og=new T.CylinderGeometry(TR,TR,TL,14,1,true);
+    const om=new T.MeshPhongMaterial({color:0xddeedd,transparent:true,opacity:.22,side:T.DoubleSide,shininess:140,specular:new T.Color(0xffffff)});
+    const oc=new T.Mesh(og,om);oc.rotation.z=Math.PI/2;oc.position.set(0,TR+.1,tz);grp.add(oc);
+    // Inner algae liquid
+    const hsl=new T.Color();hsl.setHSL(.34+od*.04,.82,.22+od*.1);
+    const ig=new T.CylinderGeometry(TR*.78,TR*.78,TL,12);
+    const im=new T.MeshPhongMaterial({color:hsl,transparent:true,opacity:.9,shininess:35,specular:new T.Color(0x33cc88)});
+    const ic=new T.Mesh(ig,im);ic.rotation.z=Math.PI/2;ic.position.set(0,TR+.1,tz);grp.add(ic);
+    // End caps
+    [-TL/2,TL/2].forEach(ex=>{const cap=new T.Mesh(new T.CylinderGeometry(TR,TR,.08,12),new T.MeshLambertMaterial({color:0x999999}));cap.rotation.z=Math.PI/2;cap.position.set(ex,TR+.1,tz);grp.add(cap)});
+    // Top manifold connectors
+    if(t<TUBES-1){
+      [TL/2,-TL/2].forEach(mx=>{const m=new T.Mesh(new T.CylinderGeometry(.065,.065,GAP,8),new T.MeshLambertMaterial({color:0xaaaaaa}));m.rotation.x=Math.PI/2;m.position.set(mx,TR*2+.12,tz+GAP/2);grp.add(m)});
+    }
+  }
+  S.add(grp);
+
+  // Bubble particles
+  const bGeo=new T.BufferGeometry();
+  const bN=90,pos=new Float32Array(bN*3),vel=[];
+  for(let i=0;i<bN;i++){
+    pos[i*3]=(Math.random()-.5)*TL*.85;
+    pos[i*3+1]=TR*.3+Math.random()*TR*.9;
+    pos[i*3+2]=(Math.random()-.5)*TUBES*GAP*.85;
+    vel.push({vx:(Math.random()-.5)*.012,vy:.022+Math.random()*.02,vz:(Math.random()-.5)*.01});
+  }
+  bGeo.setAttribute('position',new T.BufferAttribute(pos,3));
+  const bSys=new T.Points(bGeo,new T.PointsMaterial({color:0x88ffcc,size:.09,transparent:true,opacity:.55,sizeAttenuation:true}));
+  bSys.position.set(bx,0,bz);
+  bSys.userData={vel,N:bN,TL,TZ:TUBES*GAP,TR};
+  S.add(bSys);bubSys.push(bSys);
+}
+
+function buildColumns(T){
+  // Tall dark green cylindrical degassing/harvest columns, right side
+  const mat=new T.MeshPhongMaterial({color:0x1a5c38,shininess:55});
+  const cap=new T.MeshLambertMaterial({color:0x0f3a22});
+  const pip=new T.MeshLambertMaterial({color:0x888888});
+  const grp=new T.Group();grp.position.set(17,0,0);
+  for(let i=0;i<6;i++){
+    const z=(i-2.5)*5.5;
+    const col=new T.Mesh(new T.CylinderGeometry(.55,.62,5.8,16),mat);col.position.set(0,2.9,z);col.castShadow=true;grp.add(col);
+    const top=new T.Mesh(new T.ConeGeometry(.56,.9,12),cap);top.position.set(0,6.15,z);grp.add(top);
+    const base=new T.Mesh(new T.CylinderGeometry(.7,.65,.25,12),cap);base.position.set(0,.12,z);grp.add(base);
+    if(i<5){
+      const p=new T.Mesh(new T.CylinderGeometry(.09,.09,5.5,8),pip);p.rotation.x=Math.PI/2;p.position.set(0,3.8,z+2.75);grp.add(p);
+      const p2=new T.Mesh(new T.CylinderGeometry(.09,.09,5.5,8),pip);p2.rotation.x=Math.PI/2;p2.position.set(0,1.6,z+2.75);grp.add(p2);
+    }
+    const feed=new T.Mesh(new T.CylinderGeometry(.07,.07,15,8),pip);feed.rotation.z=Math.PI/2;feed.position.set(-7.5,2.2,z);grp.add(feed);
+  }
+  // Vertical frame
+  const fm=new T.MeshLambertMaterial({color:0x666666});
+  [-14,14].forEach(fz=>{const v=new T.Mesh(new T.BoxGeometry(.12,6.5,.12),fm);v.position.set(-.7,3.25,fz);grp.add(v)});
+  S.add(grp);
+}
+
+function buildShadeNet(T){
+  // Wooden poles (key visual from photo — tall wooden poles supporting the net)
+  const poleMat=new T.MeshLambertMaterial({color:0x7a5820});
+  const poles=[[-22,-16],[-22,0],[-22,16],[-11,-16],[-11,16],[0,-16],[0,16],[11,-16],[11,16],[22,-16],[22,0],[22,16]];
+  poles.forEach(([px2,pz])=>{
+    const pole=new T.Mesh(new T.CylinderGeometry(.14,.18,8,8),poleMat);
+    pole.position.set(px2,4,pz);pole.castShadow=true;S.add(pole);
+    const tip=new T.Mesh(new T.ConeGeometry(.14,.4,8),poleMat);
+    tip.position.set(px2,8.2,pz);S.add(tip);
+  });
+
+  // Shade net (dark semi-transparent mesh, exactly like in photo)
+  const netM=new T.MeshLambertMaterial({color:0x2a2a1e,transparent:true,opacity:.35,side:T.DoubleSide});
+  const net=new T.Mesh(new T.PlaneGeometry(48,36),netM);
+  net.rotation.x=-Math.PI/2;net.position.set(0,8,0);S.add(net);
+
+  // Wire lines along the net grid
+  const wm=new T.LineBasicMaterial({color:0x444433,transparent:true,opacity:.4});
+  for(let wx=-23;wx<=23;wx+=5){S.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(wx,7.95,-17),new T.Vector3(wx,7.95,17)]),wm))}
+  for(let wz=-17;wz<=17;wz+=4){S.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-23,7.95,wz),new T.Vector3(23,7.95,wz)]),wm))}
+  // Perimeter cable
+  const perim=[[-24,8,-18],[24,8,-18],[24,8,18],[-24,8,18],[-24,8,-18]];
+  S.add(new T.Line(new T.BufferGeometry().setFromPoints(perim.map(p=>new T.Vector3(...p))),new T.LineBasicMaterial({color:0x666655})));
+}
+
+function buildPlant(T){
+  const m1=new T.MeshLambertMaterial({color:0xc4b09a}),m2=new T.MeshLambertMaterial({color:0xb09080}),m3=new T.MeshLambertMaterial({color:0xd4c0aa});
+  const g=new T.Group();g.position.set(40,0,2);
+  const body=new T.Mesh(new T.BoxGeometry(18,10,16),m1);body.position.y=5;body.castShadow=true;g.add(body);
+  g.add(Object.assign(new T.Mesh(new T.BoxGeometry(19,.6,17),m2),{position:new T.Vector3(0,10.3,0)}));
+  [[-3,0],[-7,3],[4,-4]].forEach(([sx,sz])=>{
+    const s=new T.Mesh(new T.CylinderGeometry(2.4,2.4,15,16),m2);s.position.set(sx,7.5,sz);s.castShadow=true;g.add(s);
+    const sc=new T.Mesh(new T.ConeGeometry(2.4,2.2,12),m3);sc.position.set(sx,15.6,sz);g.add(sc);
+  });
+  const ch=new T.Mesh(new T.CylinderGeometry(1,1.3,24,12),m2);ch.position.set(-9,12,0);ch.castShadow=true;g.add(ch);
+  g.add(Object.assign(new T.Mesh(new T.CylinderGeometry(1.25,1,.9,12),m1),{position:new T.Vector3(-9,24.45,0)}));
+  S.add(g);
+}
+
+function buildPipe(T){
+  const mat=new T.MeshLambertMaterial({color:0xcc3300});
+  const main=new T.Mesh(new T.CylinderGeometry(.24,.24,55,8),mat);
+  main.rotation.z=Math.PI/2;main.position.set(10,4,-15);S.add(main);
+  for(let i=0;i<6;i++){
+    const d=new T.Mesh(new T.CylinderGeometry(.11,.11,4,8),mat);
+    d.position.set(-10,2,(i-2.5)*6.8-1);S.add(d);
+  }
+}
+
+function buildPalm(T,x,z){
+  const tm=new T.MeshLambertMaterial({color:0x7a5518}),lm=new T.MeshLambertMaterial({color:0x2d7a1a});
+  const trunk=new T.Mesh(new T.CylinderGeometry(.17,.25,7,7),tm);trunk.position.set(x,3.5,z);S.add(trunk);
+  for(let i=0;i<8;i++){
+    const a=(i/8)*Math.PI*2;
+    const leaf=new T.Mesh(new T.ConeGeometry(.22,3,5),lm);
+    leaf.position.set(x+Math.cos(a)*1.5,7.2+Math.sin(a)*.3,z+Math.sin(a)*1.5);
+    leaf.rotation.z=Math.cos(a)*.65;leaf.rotation.x=Math.sin(a)*.65;S.add(leaf);
+  }
+}
+
+function updateSun(){
+  const T=window.THREE;
+  const sun=sunInt(),ang=((pTOD-5)/16)*Math.PI;
+  sunL.position.set(Math.cos(ang)*55,Math.max(4,Math.sin(ang)*42),-18);
+  sunL.intensity=.3+sun*1.7;
+  let sky;
+  if(pTOD<5) sky=new T.Color(.04,.04,.12);
+  else if(pTOD<7) sky=new T.Color().setHSL(.07,.55,.2+sun*.25);
+  else if(pTOD<19) sky=new T.Color().setHSL(.57,.5,.5+sun*.28);
+  else if(pTOD<21) sky=new T.Color().setHSL(.06,.65,.3+sun*.18);
+  else sky=new T.Color(.04,.04,.12);
+  S.background=sky;S.fog.color.copy(sky);
+}
+
+function pStats(){
+  const sun=sunInt();
+  document.getElementById('pst-od').textContent='0.74';
+  document.getElementById('pst-co2').textContent=(pCO2*8.8).toFixed(1)+' kg/hr';
+  document.getElementById('pst-sun').textContent=Math.round(sun*480+30)+' µmol';
+  document.getElementById('pst-yield').textContent=Math.round(pCO2*sun*.5*95+20)+' kg';
+}
+
+function threeLoop(){
+  requestAnimationFrame(threeLoop);
+  if(!pPlaying){Ren.render(S,Cam);return;}
+  bubSys.forEach(bs=>{
+    const pos=bs.geometry.attributes.position,v=bs.userData.vel,show=Math.floor(pCO2*bs.userData.N);
+    for(let i=0;i<bs.userData.N;i++){
+      if(i<show){
+        pos.array[i*3]+=v[i].vx+pSpd*.014;
+        pos.array[i*3+1]+=v[i].vy;
+        pos.array[i*3+2]+=v[i].vz;
+        if(pos.array[i*3]>bs.userData.TL/2) pos.array[i*3]=-bs.userData.TL/2;
+        if(pos.array[i*3+1]>bs.userData.TR*1.7){pos.array[i*3+1]=bs.userData.TR*.1;pos.array[i*3]=(Math.random()-.5)*bs.userData.TL*.8;pos.array[i*3+2]=(Math.random()-.5)*bs.userData.TZ*.8;}
+      } else pos.array[i*3+1]=999;
+    }
+    pos.needsUpdate=true;
+  });
+  smokeP.forEach(sp=>{
+    sp.y+=sp.vy;sp.x+=sp.vx;sp.z+=sp.vz;sp.life+=.01;
+    if(sp.life>1){sp.life=0;sp.y=24;sp.x=38+(Math.random()-.5)*1.5;sp.z=(Math.random()-.5)*1.5;}
+  });
+  pStats();
+  Ren.render(S,Cam);
+}
+
+function switchTab(name){
+  document.querySelectorAll('#tab-content>div').forEach(d=>d.classList.remove('visible'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('visible');
+  const names=['overview','process','co2flux','simulator','pond'];
+  document.querySelectorAll('.tab')[names.indexOf(name)].classList.add('active');
+  if(name==='pond'){
+    setTimeout(()=>{
+      if(!threeInit&&window.THREE) initThree();
+      else if(!threeInit){const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>initThree();document.head.appendChild(s);}
+    },80);
+  }
+}
+</script>
+</body>
+</html>
